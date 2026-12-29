@@ -1,0 +1,44 @@
+name: Validate npm workspaces
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate ${{ matrix.workspace }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace:
+          - case-1-nested-workspace
+          - case-2-generated-workspace
+          - control-workspace
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+      - name: Show runtime versions
+        run: |
+          node --version
+          npm --version
+      - name: Generate the ignored workspace member
+        if: matrix.workspace == 'case-2-generated-workspace'
+        run: node case-2-generated-workspace/generate-workspace.mjs
+      - name: Check workspace links and dependency declarations
+        id: validate
+        run: node validate.mjs "${{ matrix.workspace }}"
+      - name: Test npm ci against the submitted lockfile
+        if: ${{ !cancelled() && steps.validate.outcome != 'skipped' }}
+        working-directory: ${{ matrix.workspace }}
+        run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
