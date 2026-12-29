@@ -1,0 +1,25 @@
+version: 2
+
+updates:
+  # Scan the workspace root and its members separately.
+  - package-ecosystem: "npm"
+    directories:
+      - "/case-1-nested-workspace"
+      - "/case-1-nested-workspace/packages/*"
+    schedule:
+      interval: "daily"
+    versioning-strategy: increase
+
+  # The generated member is absent from Git.
+  - package-ecosystem: "npm"
+    directory: "/case-2-generated-workspace"
+    schedule:
+      interval: "daily"
+    versioning-strategy: increase
+
+  # Control: scan only the root of the equivalent nested workspace.
+  - package-ecosystem: "npm"
+    directory: "/control-workspace"
+    schedule:
+      interval: "daily"
+    versioning-strategy: increase
